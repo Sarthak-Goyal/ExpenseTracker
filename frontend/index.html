@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Budget Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js for monthly trends -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ── Header ─────────────────────────────────────────── -->
+    <header>
+      <h1>💰 Personal Budget Tracker</h1>
+      <p class="subtitle">Track your income and expenses in one place</p>
+    </header>
+
+    <!-- ── Summary Cards ──────────────────────────────────── -->
+    <section class="summary" aria-label="Financial summary">
+      <div class="card income-card">
+        <span class="card-label">Total Income</span>
+        <span class="card-value" id="totalIncome">$0.00</span>
+      </div>
+      <div class="card expense-card">
+        <span class="card-label">Total Expenses</span>
+        <span class="card-value" id="totalExpenses">$0.00</span>
+      </div>
+      <div class="card balance-card">
+        <span class="card-label">Balance</span>
+        <span class="card-value" id="balance">$0.00</span>
+      </div>
+    </section>
+
+    <!-- ── Add Entry Form ──────────────────────────────────── -->
+    <section class="form-section">
+      <h2>Add New Entry</h2>
+      <form id="entryForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="addDescription">Description</label>
+            <input type="text" id="addDescription" placeholder="e.g. Monthly Salary" maxlength="200" required />
+          </div>
+          <div class="field">
+            <label for="addAmount">Amount ($)</label>
+            <input type="number" id="addAmount" placeholder="0.00" min="0.01" step="0.01" required />
+          </div>
+          <div class="field">
+            <label for="addDate">Date</label>
+            <input type="date" id="addDate" required />
+          </div>
+          <div class="field">
+            <label for="addType">Type</label>
+            <select id="addType">
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="addCategory">Category</label>
+            <select id="addCategory">
+              <option value="salary">Salary</option>
+              <option value="groceries">Groceries</option>
+              <option value="utilities">Utilities</option>
+              <option value="entertainment">Entertainment</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field field-btn">
+            <button type="submit" class="btn btn-primary">+ Add Entry</button>
+          </div>
+        </div>
+        <p class="form-error" id="addError" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- ── Edit Entry Modal ────────────────────────────────── -->
+    <div id="modalOverlay" class="modal-overlay vanish" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="modal">
+        <h2 id="editTitle">Edit Entry</h2>
+        <form id="editEntryForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="editDescription">Description</label>
+              <input type="text" id="editDescription" maxlength="200" required />
+            </div>
+            <div class="field">
+              <label for="editAmount">Amount ($)</label>
+              <input type="number" id="editAmount" min="0.01" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="editDate">Date</label>
+              <input type="date" id="editDate" required />
+            </div>
+            <div class="field">
+              <label for="editType">Type</label>
+              <select id="editType">
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="editCategory">Category</label>
+              <select id="editCategory">
+                <option value="salary">Salary</option>
+                <option value="groceries">Groceries</option>
+                <option value="utilities">Utilities</option>
+                <option value="entertainment">Entertainment</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <p class="form-error" id="editError" role="alert"></p>
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <button type="button" class="btn btn-secondary" id="cancelEdit">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Filters ─────────────────────────────────────────── -->
+    <section class="filters" aria-label="Filter entries">
+      <div class="filter-group">
+        <label for="filterType">Filter by Type:</label>
+        <select id="filterType">
+          <option value="all">All</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterCategory">Filter by Category:</label>
+        <select id="filterCategory">
+          <option value="all">All</option>
+          <option value="salary">Salary</option>
+          <option value="groceries">Groceries</option>
+          <option value="utilities">Utilities</option>
+          <option value="entertainment">Entertainment</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- ── Entries Table ───────────────────────────────────── -->
+    <section class="table-section">
+      <div id="loadingMsg" class="loading-msg vanish">Loading entries…</div>
+      <div id="emptyMsg" class="empty-msg vanish">No entries yet. Add one above!</div>
+      <div class="table-wrapper">
+        <table id="entriesTable" aria-label="Expense entries">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Monthly Trends Chart ────────────────────────────── -->
+    <section class="chart-section">
+      <h2>Monthly Expenditure Trends</h2>
+      <div class="chart-wrapper">
+        <canvas id="trendsChart" aria-label="Monthly income and expense trends chart"></canvas>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="script1.js"></script>
+</body>
+
+</html>
